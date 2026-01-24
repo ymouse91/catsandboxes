@@ -409,6 +409,25 @@
     let PUZZLES = [];
     let currentPuzzleIndex = 0;
 
+    // Muisti: viimeksi pelattu pulma
+    const LS_LAST_PUZZLE_KEY = 'cats_boxes_last_puzzle_index_v1';
+
+    function saveLastPuzzleIndex(){
+      try { localStorage.setItem(LS_LAST_PUZZLE_KEY, String(currentPuzzleIndex)); } catch(e) {}
+    }
+
+    function loadLastPuzzleIndex(){
+      try {
+        const v = localStorage.getItem(LS_LAST_PUZZLE_KEY);
+        if(v === null || v === undefined) return null;
+        const n = parseInt(v, 10);
+        if(!Number.isFinite(n)) return null;
+        return n;
+      } catch(e) {
+        return null;
+      }
+    }
+
     const BOARD_SIZE = 5;
 
     const cats = new Set();
@@ -785,6 +804,7 @@ if (occCell) {
       if (!PUZZLES.length) return;
       const len = PUZZLES.length;
       currentPuzzleIndex = (idx + len) % len;
+      saveLastPuzzleIndex();
       applyPuzzle(PUZZLES[currentPuzzleIndex]);
       renderAll();
       setMessage(`Ladattu pulma ${currentPuzzleIndex+1}/${len}.`, '');
@@ -1135,15 +1155,32 @@ piecePreviewEl.addEventListener('click', () => {
         const data = await resp.json();
         if (!Array.isArray(data) || !data.length) throw new Error('Tyhjä tai virheellinen JSON');
         PUZZLES = data;
-        currentPuzzleIndex = 0;
-        applyPuzzle(PUZZLES[0]);
+
+        // Palauta viimeisin pulma, jos mahdollista
+        const savedIdx = loadLastPuzzleIndex();
+        if (savedIdx !== null && savedIdx >= 0 && savedIdx < PUZZLES.length) {
+          currentPuzzleIndex = savedIdx;
+        } else {
+          currentPuzzleIndex = 0;
+        }
+
+        saveLastPuzzleIndex();
+        applyPuzzle(PUZZLES[currentPuzzleIndex]);
         renderAll();
         setMessage(`Ladattiin ${PUZZLES.length} pulmaa tiedostosta.`, '');
       } catch (e) {
         console.error('Pulmien lataus epäonnistui, käytetään varapulmia:', e);
         PUZZLES = DEFAULT_PUZZLES;
-        currentPuzzleIndex = 0;
-        applyPuzzle(PUZZLES[0]);
+
+        const savedIdx = loadLastPuzzleIndex();
+        if (savedIdx !== null && savedIdx >= 0 && savedIdx < PUZZLES.length) {
+          currentPuzzleIndex = savedIdx;
+        } else {
+          currentPuzzleIndex = 0;
+        }
+
+        saveLastPuzzleIndex();
+        applyPuzzle(PUZZLES[currentPuzzleIndex]);
         renderAll();
         setMessage('Pulmatiedoston lataus epäonnistui – käytetään sisäänrakennettua pulmaa.', 'error');
       }

@@ -1,5 +1,6 @@
-const CACHE_NAME = 'catsandboxes-v5';
+const CACHE_NAME = 'catsandboxes-v6';
 const FILES_TO_CACHE = [
+  './qrious.min.js',
   './',
   './index.html',
   './manifest.json',
@@ -20,7 +21,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== CACHE_NAME)
+          .filter(key => key.startsWith('catsandboxes-') && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       )
     )
@@ -29,6 +30,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(event.request).catch(() => matchCached(event.request))
   );
 });
+function matchCached(request, options) {
+  return caches.open(CACHE_NAME).then(cache => cache.match(request, options));
+}
